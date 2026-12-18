@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>MP3 Converter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#f7f8fc;font:16px -apple-system,BlinkMacSystemFont,sans-serif;padding:24px 16px}
+main{max-width:540px;margin:7vh auto}
+.card{background:#151e30;border:1px solid #2a3650;border-radius:20px;padding:22px}
+h1{font-size:28px}
+.muted{color:#aab5c8;line-height:1.5}
+.drop{display:block;margin:22px 0 12px;padding:25px;border:1px dashed #64748b;border-radius:14px;text-align:center}
+button{width:100%;border:0;border-radius:12px;background:#9eafff;color:#111827;padding:15px;font-weight:700;font-size:16px;margin-top:12px}
+button:disabled{opacity:.45}
+#status{margin-top:16px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main><section class="card">
+<h1>MP3 Converter</h1>
+<p class="muted">Конвертация видео и аудио в MP3 320 kbps.</p>
+<form id="form">
+<label class="drop">Выбрать файл<br><input id="file" type="file" accept="video/*,audio/*"></label>
+<div class="muted" id="filename">Файл не выбран</div>
+<button id="go" disabled>Конвертировать в MP3</button>
+</form>
+<div id="status"></div>
+</section></main>
+<script>
+const form=document.querySelector('#form'),file=document.querySelector('#file'),go=document.querySelector('#go'),status=document.querySelector('#status');
+file.onchange=()=>{go.disabled=!file.files.length;document.querySelector('#filename').textContent=file.files[0]?.name||'Файл не выбран'};
+form.onsubmit=async e=>{
+e.preventDefault();go.disabled=true;status.textContent='Загрузка и конвертация…';
+try{
+const d=new FormData();d.append('file',file.files[0]);
+const r=await fetch('/convert',{method:'POST',body:d});
+if(!r.ok){const j=await r.json();throw Error(j.error||'Ошибка')}
+const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');
+a.href=u;a.download=file.files[0].name.replace(/\.[^.]+$/,'')+'.mp3';a.click();
+setTimeout(()=>URL.revokeObjectURL(u),60000);status.textContent='Готово!';
+}catch(e){status.textContent='Ошибка: '+e.message}
+finally{go.disabled=!file.files.length}
+};
+</script>
+</body>
+</html>
