@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>MP3 Converter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f7f8fc;font:16px -apple-system,BlinkMacSystemFont,sans-serif;padding:24px 16px}
+main{max-width:540px;margin:7vh auto}.card{background:#151e30;border:1px solid #2a3650;border-radius:20px;padding:22px}
+h1{font-size:28px;margin:0 0 8px}.muted{color:#aab5c8;line-height:1.5}.drop{display:block;margin:22px 0 12px;padding:25px;border:1px dashed #64748b;border-radius:14px;text-align:center;background:#10182a}
+input{max-width:100%}button{width:100%;border:0;border-radius:12px;background:#9eafff;color:#111827;padding:15px;font-weight:700;font-size:16px;margin-top:12px}button:disabled{opacity:.45}
+#status{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}.small{font-size:12px;color:#8f9bb1;margin-top:16px}
+</style></head>
+<body><main><section class="card">
+<h1>MP3 Converter</h1><p class="muted">Выберите видео или аудиофайл. Конвертация выполняется на сервере; исходник удаляется после обработки и отправки результата.</p>
+<form id="form">
+<label class="drop">Выбрать файл<br><input id="file" type="file" accept="video/*,audio/*,.mkv,.avi,.flac"></label>
+<div class="muted" id="filename">Файл не выбран</div>
+<button id="go" disabled>Конвертировать в MP3 · 320 kbps</button>
+</form><div id="status" role="status"></div>
+<p class="small">Принимаются файлы до 500 MB. Не загружайте материалы, если у вас нет права на их копирование или конвертацию.</p>
+</section></main>
+<script>
+const form=document.querySelector('#form'), file=document.querySelector('#file'), go=document.querySelector('#go'), status=document.querySelector('#status');
+file.addEventListener('change',()=>{go.disabled=!file.files.length;document.querySelector('#filename').textContent=file.files[0]?.name||'Файл не выбран';status.textContent='';});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(!file.files.length)return;go.disabled=true;status.textContent='Загружаю файл и конвертирую…';
+ try{
+  const data=new FormData();data.append('file',file.files[0]);
+  const response=await fetch('/convert',{method:'POST',body:data});
+  if(!response.ok){let msg='Ошибка конвертации';try{msg=(await response.json()).error||msg}catch{}throw new Error(msg)}
+  const blob=await response.blob(), url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download=(file.files[0].name.replace(/\.[^.]+$/,'')||'audio')+'.mp3';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Готово. MP3 скачивается.';
+ }catch(err){status.textContent='Ошибка: '+err.message}
+ finally{go.disabled=!file.files.length}
+});
+</script></body></html>

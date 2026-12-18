@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: local-mp3-converter
+    runtime: docker
+    plan: free
+    healthCheckPath: /
